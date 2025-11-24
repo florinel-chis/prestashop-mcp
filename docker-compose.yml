@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  prestashop-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    image: prestashop-mcp:latest
+    container_name: prestashop-mcp-server
+    ports:
+      - "8765:8765"
+    environment:
+      # Transport: stdio (default), http, or sse
+      PRESTASHOP_TRANSPORT: http
+      PRESTASHOP_HOST: 0.0.0.0
+      PRESTASHOP_PORT: 8765
+
+      # Documentation configuration
+      PRESTASHOP_DOCS_PATH: /app/prestashop-docs  # Use baked-in docs
+      PRESTASHOP_DB_PATH: /app/database.db        # Use baked-in database
+      PRESTASHOP_AUTO_FETCH: "true"
+
+    # Optional: Mount local documentation for development
+    # volumes:
+    #   - /Users/flo/fch/shopify/shopify-mcp-doc/prestashop-docs:/data/prestashop-docs:ro
+    #   - ./database.db:/app/database.db
+
+    restart: unless-stopped

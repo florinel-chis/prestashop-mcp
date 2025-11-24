@@ -1,0 +1,60 @@
+# Git
+.git
+.gitignore
+.github
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+dist
+build
+*.egg
+.pytest_cache
+.coverage
+htmlcov
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Database files
+*.db
+*.sqlite
+
+# Archive and development files
+archive/
+GITHUB_READY.md
+SUMMARY.txt
+
+# Documentation (keep only essential)
+*.md
+!README.md
+!LICENSE
+
+# Test files (not needed in image)
+tests/
+test_*.py
+
+# CI/CD
+.github/workflows/
+
+# Other
+.dockerignore
+Dockerfile
+docker-compose.yml
+.env
+*.log

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "prestashop": {
+      "comment": "Local Python installation",
+      "command": "python",
+      "args": ["-m", "prestashop_mcp.server"],
+      "env": {}
+    },
+    "prestashop-docker": {
+      "comment": "Docker wrapper (recommended)",
+      "command": "/absolute/path/to/run-docker-mcp.sh",
+      "env": {
+        "PRESTASHOP_DOCS_PATH": "/optional/path/to/prestashop-docs",
+        "PRESTASHOP_DB_PATH": "/optional/path/to/database.db"
+      }
+    }
+  }
+}
