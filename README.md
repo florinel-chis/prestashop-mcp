@@ -80,6 +80,72 @@ cd prestashop-mcp
 pip install -e .
 ```
 
+## 📚 Documentation Setup
+
+The MCP server requires access to the [PrestaShop official documentation](https://github.com/PrestaShop/docs) repository for indexing.
+
+### Docker Setup (Automatic)
+
+**Docker automatically handles documentation:**
+- On first run, it clones the PrestaShop docs repository
+- Documentation is baked into the Docker image during build
+- No manual setup needed!
+
+### Local Python Setup (Manual)
+
+**For local installations, clone the documentation repository:**
+
+```bash
+# Clone PrestaShop docs as a sibling directory to prestashop-mcp
+cd /path/to/your/projects/
+git clone https://github.com/PrestaShop/docs.git prestashop-docs
+
+# Directory structure should look like:
+# /path/to/your/projects/
+#   ├── prestashop-mcp/     (this repository)
+#   └── prestashop-docs/    (PrestaShop official docs)
+
+# The MCP server will automatically find it
+```
+
+**Or set a custom location:**
+
+```bash
+# Set environment variable
+export PRESTASHOP_DOCS_PATH=/path/to/prestashop-docs
+
+# Then run the server
+prestashop-mcp
+```
+
+### Documentation Path Priority
+
+The server looks for documentation in this order:
+
+1. **Environment variable**: `PRESTASHOP_DOCS_PATH` (if set)
+2. **Sibling directory**: `../prestashop-docs` (relative to MCP server)
+3. **Inside project**: `./prestashop-docs` (for Docker builds)
+
+### First Run Indexing
+
+**On first run, the server will:**
+1. Locate the PrestaShop documentation repository
+2. Parse and index 1,095+ markdown files
+3. Extract metadata (hooks, components, APIs, guides)
+4. Build SQLite FTS5 search index with Porter stemming
+5. Store in `~/.mcp/prestashop-docs/database.db`
+
+**Indexing takes ~30-60 seconds** on first run, then uses the cached database for instant startup.
+
+**Force reindexing:**
+```bash
+# Local installation
+python -m prestashop_mcp.ingest_v2 --force
+
+# Or delete the database
+rm ~/.mcp/prestashop-docs/database.db
+```
+
 ## 🎮 Usage
 
 ### With Claude Desktop
