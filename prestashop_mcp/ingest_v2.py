@@ -22,8 +22,7 @@ def create_database_v2():
     cursor = conn.cursor()
 
     # Main documentation table with new columns
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS prestashop_docs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -40,24 +39,20 @@ def create_database_v2():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
-    """
-    )
+    """)
 
     # FTS5 full-text search table with doc_type
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE VIRTUAL TABLE IF NOT EXISTS prestashop_docs_fts USING fts5(
             name, title, category, subcategory, doc_type, origin, location, content,
             content='prestashop_docs',
             content_rowid='id',
             tokenize='porter unicode61'
         )
-    """
-    )
+    """)
 
     # Specialized hooks table (backward compatibility)
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS hooks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT UNIQUE NOT NULL,
@@ -71,12 +66,10 @@ def create_database_v2():
             doc_id INTEGER,
             FOREIGN KEY(doc_id) REFERENCES prestashop_docs(id)
         )
-    """
-    )
+    """)
 
     # New: Domain commands/queries table
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS domain_references (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             entity TEXT NOT NULL,
@@ -88,12 +81,10 @@ def create_database_v2():
             doc_id INTEGER,
             FOREIGN KEY(doc_id) REFERENCES prestashop_docs(id)
         )
-    """
-    )
+    """)
 
     # New: Components table (forms, grids, etc.)
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS components (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             component_type TEXT NOT NULL,
@@ -105,12 +96,10 @@ def create_database_v2():
             doc_id INTEGER,
             FOREIGN KEY(doc_id) REFERENCES prestashop_docs(id)
         )
-    """
-    )
+    """)
 
     # New: API resources table
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS api_resources (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             api_type TEXT NOT NULL,
@@ -121,8 +110,7 @@ def create_database_v2():
             doc_id INTEGER,
             FOREIGN KEY(doc_id) REFERENCES prestashop_docs(id)
         )
-    """
-    )
+    """)
 
     # Create indexes
     cursor.execute(
@@ -178,25 +166,21 @@ def migrate_database():
 
             # Recreate FTS5 table with new schema
             cursor.execute("DROP TABLE IF EXISTS prestashop_docs_fts")
-            cursor.execute(
-                """
+            cursor.execute("""
                 CREATE VIRTUAL TABLE prestashop_docs_fts USING fts5(
                     name, title, category, subcategory, doc_type, origin, location, content,
                     content='prestashop_docs',
                     content_rowid='id',
                     tokenize='porter unicode61'
                 )
-            """
-            )
+            """)
 
             # Repopulate FTS5
-            cursor.execute(
-                """
+            cursor.execute("""
                 INSERT INTO prestashop_docs_fts (rowid, name, title, category, subcategory, doc_type, origin, location, content)
                 SELECT id, name, title, category, subcategory, doc_type, origin, location, content
                 FROM prestashop_docs
-            """
-            )
+            """)
 
             conn.commit()
             logger.info("Database migration completed")
@@ -381,12 +365,16 @@ def index_all_documentation(
                                     ref.get("type", "command"),
                                     ref.get("description", ""),
                                     json.dumps(ref.get("parameters", [])),
-                                    json.dumps([]),  # Code examples per reference not extracted yet
+                                    json.dumps(
+                                        []
+                                    ),  # Code examples per reference not extracted yet
                                     doc_id,
                                 ),
                             )
                         except Exception as e:
-                            logger.error(f"Error inserting domain reference {ref.get('name', '')}: {e}")
+                            logger.error(
+                                f"Error inserting domain reference {ref.get('name', '')}: {e}"
+                            )
 
                 # Populate components table for form types, grid columns, etc.
                 if doc_type == DOC_TYPES["component"]:
@@ -412,7 +400,42 @@ def index_all_documentation(
                             ),
                         )
                     except Exception as e:
-                        logger.error(f"Error inserting component {parsed_data.get('name', '')}: {e}")
+                        logger.error(
+                            f"Error inserting component {parsed_data.get('name', '')}: {e}"
+                        )
+
+                # Hook MCP tools (list/search/get_prestashop_hook) read `hooks`;
+                # keep rows aligned with prestashop_docs hook entries.
+                if doc_type == DOC_TYPES["hook"]:
+                    hook_type = metadata.get("type", "unknown")
+                    locations = parsed_data.get("location", "")
+                    description = metadata.get("description", "")
+                    try:
+                        cursor.execute(
+                            """
+                            INSERT OR REPLACE INTO hooks (
+                                name, type, origin, locations, description, aliases,
+                                github_refs, code_examples, doc_id
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                parsed_data.get("name", ""),
+                                hook_type,
+                                parsed_data.get("origin", "unknown"),
+                                locations,
+                                description,
+                                json.dumps(metadata.get("aliases", [])),
+                                json.dumps(metadata.get("github_refs", [])),
+                                json.dumps(metadata.get("code_examples", [])),
+                                doc_id,
+                            ),
+                        )
+                    except Exception as e:
+                        logger.error(
+                            "Error inserting hook row %s: %s",
+                            parsed_data.get("name", ""),
+                            e,
+                        )
 
                 indexed_count += 1
                 total_indexed += 1
